@@ -5,7 +5,6 @@ import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { ConfirmDeleteDialog } from "@/components/utilites/Confirmdeletedialog";
 import { useArchiveRmc, useRemoveRmc } from "@/hooks/useRmc";
 import { describeError } from "@/lib/api";
-import { gradeLabel } from "@/lib/rmc/calc";
 import type { RmcCalc } from "@/lib/rmc/api";
 import { mono } from "../labour-simple/shared";
 
@@ -27,7 +26,7 @@ export function ArchivedRmc({ projectId, items }: { projectId: string; items: Rm
                     {items.map((c) => (
                         <li key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm">
                             <span className="min-w-0 flex-1 text-[#666666]">
-                                <span className="font-medium text-[#333333]">{c.title}</span> · {gradeLabel(c.grade)} · {c.orderM3} m³
+                                <span className="font-medium text-[#333333]">{c.title}</span> · {c.pours.length} pour{c.pours.length === 1 ? "" : "s"} · {c.orderM3} m³
                             </span>
                             <button type="button" onClick={() => restore.mutate({ calcId: c.id, archive: false })} disabled={restore.isPending} className={mono.secondary}>
                                 Restore
