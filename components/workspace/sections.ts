@@ -1,9 +1,10 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import type { IconType } from "react-icons";
-import { FiBox, FiCreditCard, FiFolder, FiLayers, FiList, FiTruck, FiUsers } from "react-icons/fi";
+import { FiBox, FiCreditCard, FiFolder,  FiList, FiTruck, FiUsers } from "react-icons/fi";
 import type { Permission } from "@/lib/access/types";
 import type { SectionKey } from "@/lib/projects/place";
 import { plural, rupeesShort, shortDate, type ProjectHub } from "@/lib/projects/hub";
+// FiLayers,
 
 type SectionProps = { projectId: string };
 

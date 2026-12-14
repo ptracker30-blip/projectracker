@@ -8,6 +8,7 @@ import type { Bill, BillPay, TeamRow } from "@/lib/labour/simple";
 import { Tile } from "../Tile";
 import { longDay, money, mono, r2, weekday } from "../shared";
 import { BillForm } from "./BillForm";
+import { BillViewer } from "./BillViewer";
 import { PayForm } from "./PayForm";
 import { Statement } from "./Statement";
 import { periodText } from "./statementRows";
@@ -25,6 +26,7 @@ export function BillsPanel({ projectId, p }: { projectId: string; p: TeamRow }) 
     const archivePay = useArchivePayment(projectId);
     const [editing, setEditing] = useState<Bill | null>(null);
     const [changing, setChanging] = useState<BillPay | null>(null);
+    const [viewing, setViewing] = useState<Bill | null>(null);
 
     const days = d.data?.days ?? [];
     const bills = [...(d.data?.bills ?? [])].sort((a, b) => (a.to < b.to ? 1 : a.to > b.to ? -1 : 0));
@@ -69,16 +71,14 @@ export function BillsPanel({ projectId, p }: { projectId: string; p: TeamRow }) 
                                         <td className="px-4 py-2.5">
                                             <span className="block">{periodText(b.from, b.to)}</span>
                                             {b.note && <span className="block text-xs text-[#8C8C8C]">{b.note}</span>}
-                                            {b.fileUrl && (
-                                                <a
-                                                    href={b.fileUrl}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[#E6F1FB] px-2 py-0.5 text-xs font-medium text-[#185FA5] transition-colors hover:bg-[#D3E6F8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]"
-                                                >
-                                                    <FiPaperclip aria-hidden className="h-3 w-3" /> View bill
-                                                </a>
-                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => setViewing(b)}
+                                                className={`mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5] ${b.fileUrl ? "bg-[#E6F1FB] text-[#185FA5] hover:bg-[#D3E6F8]" : "bg-[#F1F1EF] text-[#666666] hover:bg-[#E8E8E6]"
+                                                    }`}
+                                            >
+                                                <FiPaperclip aria-hidden className="h-3 w-3" /> {b.fileUrl ? "View bill" : "Attach bill"}
+                                            </button>
                                         </td>
                                         <td className="px-2 py-2 text-right font-semibold tabular-nums">{money(b.amount)}</td>
                                         <td className="w-20 whitespace-nowrap pr-2 text-right">
@@ -134,6 +134,7 @@ export function BillsPanel({ projectId, p }: { projectId: string; p: TeamRow }) 
             </div>
 
             {d.data && bills.length + pays.length > 0 && <Statement projectId={projectId} name={name} bills={bills} pays={pays} />}
+            <BillViewer projectId={projectId} name={name} bill={viewing} onClose={() => setViewing(null)} />
         </div>
     );
 }
