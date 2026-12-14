@@ -68,14 +68,14 @@ export const SECTIONS: SectionDef[] = [
         ? { text: "Nothing recorded yet" }
         : { text: `Last ${shortDate(a.lastDate)} · ${rupeesShort(a.amountThisWeek)} this week` },
   }),
-  def({
-    key: "rmc",
-    label: "RMC",
-    Icon: FiLayers, // concrete: volume to order, or cement, sand and aggregate to mix
-    needs: "materials.view", // the same people as Materials; saving needs the Materials add tick (the server checks)
-    load: () => import("./sections/RmcSection"),
-    summary: () => ({ text: "Concrete to order, or cement, sand and aggregate" }),
-  }),
+  // def({
+  //   key: "rmc",
+  //   label: "RMC",
+  //   Icon: FiLayers, // concrete: volume to order, or cement, sand and aggregate to mix
+  //   needs: "materials.view", // the same people as Materials; saving needs the Materials add tick (the server checks)
+  //   load: () => import("./sections/RmcSection"),
+  //   summary: () => ({ text: "Concrete to order, or cement, sand and aggregate" }),
+  // }),
   def({
     key: "equipment",
     label: "Equipment",

@@ -66,12 +66,17 @@ export function BillsPanel({ projectId, p }: { projectId: string; p: TeamRow }) 
                             <tbody className="divide-y divide-[#EFEFED] border-t border-[#EFEFED]">
                                 {bills.map((b) => (
                                     <tr key={b.id} className={editing?.id === b.id ? "bg-[#E6F1FB]" : ""}>
-                                        <td className="px-4 py-2">
-                                            {periodText(b.from, b.to)}
+                                        <td className="px-4 py-2.5">
+                                            <span className="block">{periodText(b.from, b.to)}</span>
                                             {b.note && <span className="block text-xs text-[#8C8C8C]">{b.note}</span>}
                                             {b.fileUrl && (
-                                                <a href={b.fileUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[#185FA5] underline underline-offset-2">
-                                                    <FiPaperclip aria-hidden /> View bill
+                                                <a
+                                                    href={b.fileUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[#E6F1FB] px-2 py-0.5 text-xs font-medium text-[#185FA5] transition-colors hover:bg-[#D3E6F8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#185FA5]"
+                                                >
+                                                    <FiPaperclip aria-hidden className="h-3 w-3" /> View bill
                                                 </a>
                                             )}
                                         </td>
