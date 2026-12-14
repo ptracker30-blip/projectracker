@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiDownload, FiExternalLink, FiPaperclip, FiRefreshCw, FiTrash2, FiZoomIn, FiZoomOut } from "react-icons/fi";
+import { FiDownload, FiExternalLink, FiPaperclip, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { DialogHeader, ModalDialog } from "@/components/utilites/ModalDialog";
 import { useSaveBill } from "@/hooks/useLabourSimple";
 import { describeError } from "@/lib/api";
@@ -13,16 +13,44 @@ import { periodText } from "./statementRows";
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 type Picked = { file: File; url: string; kind: "image" | "pdf" };
 
-/** The paper itself, big: a photo (tap Zoom to see it at full size) or a PDF in the browser's own viewer */
-function Paper({ url, kind, zoom }: { url: string; kind: "image" | "pdf"; zoom: boolean }) {
-    if (kind === "pdf") return <iframe src={url} title="Bill" className="h-[60vh] w-full bg-white" />;
+/** The paper itself, big: a photo fitted to the space, or a PDF in the browser's own viewer */
+function Paper({ url, kind }: { url: string; kind: "image" | "pdf" }) {
+    if (kind === "pdf") return <iframe src={url} title="Bill" className="h-[45vh] w-full bg-white" />;
     return (
-        <div className={`flex h-[60vh] w-full ${zoom ? "items-start justify-start overflow-auto" : "items-center justify-center overflow-hidden"}`}>
+        <div className="flex h-[45vh] w-full items-center justify-center overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element -- the bill lives on Cloudinary or is a file just picked */}
-            <img src={url} alt="Bill" className={zoom ? "max-w-none" : "max-h-full max-w-full object-contain"} />
+            <img src={url} alt="Bill" className="max-h-full max-w-full object-contain" />
         </div>
     );
 }
+
+/** Cloudinary's own "send it as a download" link, for when the file can't be fetched here */
+const asAttachment = (url: string) => (url.includes("res.cloudinary.com") && url.includes("/upload/") ? url.replace("/upload/", "/upload/fl_attachment/") : url);
+
+/**
+ * Saves the bill to the phone or computer. A plain download link doesn't work for a file on another site (the
+ * browser just opens it), so the file is fetched and saved from here; if that is refused, Cloudinary is asked to
+ * send it as a download instead.
+ */
+async function downloadFile(url: string, fileName: string) {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        const local = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = local;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(local), 1000);
+    } catch {
+        window.open(asAttachment(url), "_blank", "noopener");
+    }
+}
+
+const safe = (s: string) => s.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
 
 /** What is inside the popup (mounted only while it is open, so it starts fresh each time) */
 function Body({ projectId, name, bill, onClose }: { projectId: string; name: string; bill: Bill; onClose: () => void }) {
@@ -32,7 +60,7 @@ function Body({ projectId, name, bill, onClose }: { projectId: string; name: str
     const [amount, setAmount] = useState(String(bill.amount));
     const [picked, setPicked] = useState<Picked | null>(null);
     const [removing, setRemoving] = useState(false);
-    const [zoom, setZoom] = useState(false);
+    const [downloading, setDownloading] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
 
     // A file picked to replace the bill is shown from the phone or computer; let it go when it is no longer needed
@@ -42,7 +70,6 @@ function Body({ projectId, name, bill, onClose }: { projectId: string; name: str
         if (!file) return;
         setPicked({ file, url: URL.createObjectURL(file), kind: file.type === "application/pdf" ? "pdf" : "image" });
         setRemoving(false);
-        setZoom(false);
     };
 
     const shown = picked ? { url: picked.url, kind: picked.kind } : !removing && bill.fileUrl ? { url: bill.fileUrl, kind: bill.fileKind ?? "image" } : null;
@@ -65,7 +92,7 @@ function Body({ projectId, name, bill, onClose }: { projectId: string; name: str
             {/* The paper */}
             <div className="relative bg-[#2B2B2B]">
                 {shown ? (
-                    <Paper url={shown.url} kind={shown.kind} zoom={zoom} />
+                    <Paper url={shown.url} kind={shown.kind} />
                 ) : (
                     <div className="flex h-56 flex-col items-center justify-center gap-2 text-sm text-[#BDBDBA]">
                         <FiPaperclip aria-hidden className="h-6 w-6" />
@@ -74,17 +101,23 @@ function Body({ projectId, name, bill, onClose }: { projectId: string; name: str
                 )}
                 {shown && (
                     <div className="absolute bottom-3 right-3 flex gap-1.5">
-                        {shown.kind === "image" && (
-                            <button type="button" onClick={() => setZoom(!zoom)} className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/90 px-2.5 text-xs font-medium text-[#111111] hover:bg-white">
-                                {zoom ? <FiZoomOut aria-hidden /> : <FiZoomIn aria-hidden />} {zoom ? "Fit" : "Zoom"}
-                            </button>
-                        )}
                         <a href={shown.url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/90 px-2.5 text-xs font-medium text-[#111111] hover:bg-white">
                             <FiExternalLink aria-hidden /> Full size
                         </a>
-                        <a href={shown.url} download className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 text-[#111111] hover:bg-white" aria-label="Download the bill">
-                            <FiDownload aria-hidden />
-                        </a>
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                setDownloading(true);
+                                const ext = shown.kind === "pdf" ? "pdf" : (picked?.file.name.split(".").pop() ?? "jpg");
+                                await downloadFile(shown.url, `bill-${safe(name)}-${bill.from}-to-${bill.to}.${ext}`);
+                                setDownloading(false);
+                            }}
+                            disabled={downloading}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/90 px-2.5 text-xs font-medium text-[#111111] hover:bg-white disabled:opacity-60"
+                            aria-label="Download the bill"
+                        >
+                            <FiDownload aria-hidden /> {downloading ? "Saving…" : "Download"}
+                        </button>
                     </div>
                 )}
             </div>
