@@ -13,7 +13,13 @@ import { MoreOptions } from "./MoreOptions";
 import { PourList } from "./PourList";
 import { useFillHeight } from "./useFillHeight";
 import { RmcPrint } from "./RmcPrint";
-import { blankDraft, draftOf, inputOf, pourOf, problemOf, type Draft } from "./draft";
+import { blankDraft, draftOf, inputOf, pourOf, problemOf, rememberUnit, savedUnit, switchUnit, type Draft, type Unit } from "./draft";
+import { Segmented } from "./Segmented";
+
+const UNITS = [
+    ["m", "Metres"],
+    ["ft", "Feet"],
+] as const;
 
 /**
  * One calculation, kept simple: the answer big at the top (ready-mix or mix on site), the pours as a list (each with
@@ -21,9 +27,9 @@ import { blankDraft, draftOf, inputOf, pourOf, problemOf, type Draft } from "./d
  * stops, once every pour has a name and a size.
  */
 export function RmcEditor({ projectId, calc, onClose }: { projectId: string; calc: RmcCalc | null; onClose: () => void }) {
-    const [draft, setDraft] = useState<Draft>(() => (calc ? draftOf(calc) : blankDraft()));
+    const [draft, setDraft] = useState<Draft>(() => (calc ? draftOf(calc, savedUnit()) : blankDraft(savedUnit())));
     const [saved, setSaved] = useState<RmcCalc | null>(calc);
-    const [savedAs, setSavedAs] = useState(() => (calc ? JSON.stringify(inputOf(draftOf(calc))) : ""));
+    const [savedAs, setSavedAs] = useState(() => (calc ? JSON.stringify(inputOf(draftOf(calc, savedUnit()))) : ""));
     const [how, setHow] = useState<How>(calc?.addedAs ?? "RMC");
     const [panel, setPanel] = useState<"materials" | "print" | null>(null);
     const [asked, setAsked] = useState<string | null>(null); // a problem shown after pressing a button
@@ -39,7 +45,11 @@ export function RmcEditor({ projectId, calc, onClose }: { projectId: string; cal
         setDraft((d) => ({ ...d, pours: change(d.pours) }));
         setAsked(null);
     }, []);
-    const totals = useMemo(() => mixTotals(draft.pours.map(pourOf), num(draft.wastagePct)), [draft]);
+    const totals = useMemo(() => mixTotals(draft.pours.map((p) => pourOf(p, draft.unit)), num(draft.wastagePct)), [draft]);
+    const changeUnit = (unit: Unit) => {
+        rememberUnit(unit);
+        setDraft((d) => switchUnit(d, unit));
+    };
     const input = useMemo(() => inputOf(draft), [draft]);
     const json = JSON.stringify(input);
     const changed = json !== savedAs;
@@ -127,8 +137,11 @@ export function RmcEditor({ projectId, calc, onClose }: { projectId: string; cal
 
                 <div className="space-y-5 md:order-1 md:-mr-2 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:scroll-smooth md:pb-8 md:pr-2 md:[scrollbar-color:#D3D3D0_transparent] md:scrollbar-thin">
                     <section>
-                        <h3 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-[#8C8C8C]">Pours</h3>
-                        <PourList pours={draft.pours} update={updatePours} />
+                        <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                            <h3 className="text-xs font-medium uppercase tracking-wide text-[#8C8C8C]">Pours</h3>
+                            <Segmented value={draft.unit} options={UNITS} onChange={changeUnit} label="Unit for sizes" />
+                        </div>
+                        <PourList pours={draft.pours} unit={draft.unit} update={updatePours} />
                     </section>
                     <section>
                         <h3 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-[#8C8C8C]">More options</h3>

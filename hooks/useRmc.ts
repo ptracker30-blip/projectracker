@@ -1,8 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-// import { rmcApi, type MaterialLine, type RmcInput } from "@/lib/rmc/api";
-import { rmcApi, type MaterialLine, type RmcInput } from "@/lib/rmc/mockApi";
+import { rmcApi, type MaterialLine, type RmcInput } from "@/lib/rmc/api";
 import { purchasesKey } from "./useMaterialPurchases";
 import { spendKey } from "@/lib/projects/hub";
 

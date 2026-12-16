@@ -1,10 +1,10 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import type { IconType } from "react-icons";
-import { FiBox, FiCreditCard, FiFolder,  FiList, FiTruck, FiUsers } from "react-icons/fi";
+import { FiBox, FiCreditCard, FiFolder, FiList, FiLayers, FiTruck, FiUsers } from "react-icons/fi";
 import type { Permission } from "@/lib/access/types";
 import type { SectionKey } from "@/lib/projects/place";
 import { plural, rupeesShort, shortDate, type ProjectHub } from "@/lib/projects/hub";
-// FiLayers,
+
 
 type SectionProps = { projectId: string };
 
@@ -69,14 +69,14 @@ export const SECTIONS: SectionDef[] = [
         ? { text: "Nothing recorded yet" }
         : { text: `Last ${shortDate(a.lastDate)} · ${rupeesShort(a.amountThisWeek)} this week` },
   }),
-  // def({
-  //   key: "rmc",
-  //   label: "RMC",
-  //   Icon: FiLayers, // concrete: volume to order, or cement, sand and aggregate to mix
-  //   needs: "materials.view", // the same people as Materials; saving needs the Materials add tick (the server checks)
-  //   load: () => import("./sections/RmcSection"),
-  //   summary: () => ({ text: "Concrete to order, or cement, sand and aggregate" }),
-  // }),
+  def({
+    key: "rmc",
+    label: "RMC",
+    Icon: FiLayers, // concrete: volume to order, or cement, sand and aggregate to mix
+    needs: "materials.view", // the same people as Materials; saving needs the Materials add tick (the server checks)
+    load: () => import("./sections/RmcSection"),
+    summary: () => ({ text: "Concrete to order, or cement, sand and aggregate" }),
+  }),
   def({
     key: "equipment",
     label: "Equipment",

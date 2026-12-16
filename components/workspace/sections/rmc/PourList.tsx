@@ -3,36 +3,39 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { FiChevronDown, FiPlus } from "react-icons/fi";
 import { gradeLabel, pourVolume } from "@/lib/rmc/calc";
-import { field } from "../labour-simple/shared";
+import { field, num } from "../labour-simple/shared";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { Collapse } from "./Collapse";
-import { blankPour, gradeRatioText, pourOf, type PourDraft } from "./draft";
+import { blankPour, gradeRatioText, pourOf, type PourDraft, type Unit } from "./draft";
 import { GradeChips } from "./GradeChips";
 import { RatioBoxes } from "./RatioBoxes";
 
 const n = (v: number, d = 2) => v.toLocaleString("en-IN", { maximumFractionDigits: d });
 const BOXES = [
-    ["l", "Length (m)"],
-    ["w", "Width (m)"],
-    ["d", "Depth (m)"],
+    ["l", "Length"],
+    ["w", "Width"],
+    ["d", "Depth"],
     ["c", "How many"],
 ] as const;
 
 /** One pour: the row (grade tag, name, size, m³), and below it the editor, gliding open when the row is tapped */
 const PourRow = memo(function PourRow({
     p,
+    unit,
     open,
     onToggle,
     onSet,
     onRemove,
 }: {
     p: PourDraft;
+    unit: Unit;
     open: boolean;
     onToggle: (key: string) => void;
     onSet: (key: string, part: Partial<PourDraft>) => void;
     onRemove: (key: string) => void;
 }) {
-    const v = pourOf(p);
+    const v = pourOf(p, unit);
+    const typed = (k: "l" | "w" | "d") => n(num(p[k]), 3);
     const box = useRef<HTMLDivElement>(null);
 
     // A pour that has just been opened slides into view
@@ -52,7 +55,8 @@ const PourRow = memo(function PourRow({
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] text-[#111111]">{p.name || "New pour"}</span>
                     <span className="block text-xs text-[#666666]">
-                        {n(v.lengthM)} × {n(v.widthM)} × {n(v.depthM, 3)} m{v.count > 1 ? ` · ${v.count} nos` : ""}
+                        {typed("l")} × {typed("w")} × {typed("d")} {unit}
+                        {v.count > 1 ? ` · ${v.count} nos` : ""}
                     </span>
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-[#666666]">
@@ -69,7 +73,7 @@ const PourRow = memo(function PourRow({
                     </label>
                     {BOXES.map(([k, label]) => (
                         <label key={k} className="flex flex-col gap-1 text-xs text-[#666666]">
-                            {label}
+                            {k === "c" ? label : `${label} (${unit})`}
                             <input
                                 type="number"
                                 inputMode="decimal"
@@ -104,7 +108,7 @@ const PourRow = memo(function PourRow({
 type Update = (change: (pours: PourDraft[]) => PourDraft[]) => void;
 
 /** The pours as a tidy list. Tap a row to change it; only one is open at a time, so the list stays short. */
-export function PourList({ pours, update }: { pours: PourDraft[]; update: Update }) {
+export function PourList({ pours, unit, update }: { pours: PourDraft[]; unit: Unit; update: Update }) {
     const [open, setOpen] = useState<string | null>(pours.length === 1 && !pours[0]!.name ? pours[0]!.key : null);
 
     // Steady handlers (they never change), so typing in one pour doesn't redraw the others
@@ -126,7 +130,7 @@ export function PourList({ pours, update }: { pours: PourDraft[]; update: Update
     return (
         <div className="overflow-hidden rounded-2xl border border-[#E8E8E6] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04)]">
             {pours.map((p) => (
-                <PourRow key={p.key} p={p} open={open === p.key} onToggle={toggle} onSet={set} onRemove={remove} />
+                <PourRow key={p.key} p={p} unit={unit} open={open === p.key} onToggle={toggle} onSet={set} onRemove={remove} />
             ))}
             <button type="button" onClick={add} className="flex w-full items-center gap-2 px-4 py-3 text-[15px] font-medium text-[#185FA5] transition-colors duration-150 hover:bg-[#FAFAF9] active:bg-[#F3F3F1]">
                 <FiPlus aria-hidden /> Add a pour
