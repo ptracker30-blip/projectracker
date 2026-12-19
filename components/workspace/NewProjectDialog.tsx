@@ -8,6 +8,7 @@ import { useCreateProject } from "@/hooks/useLabourProjects";
 import { goTo } from "@/hooks/useWorkspacePlace";
 import { describeError } from "@/lib/api";
 import { hubApi } from "@/lib/projects/hub";
+import { DatePick } from "./sections/labour-simple/DatePick";
 
 const field = "mt-1 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm focus:border-stone-900 focus:outline-none";
 
@@ -96,10 +97,10 @@ export function NewProjectDialog({ onClose, onCreated }: { onClose: () => void; 
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Starts">
-            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} required className={field} />
+            <DatePick value={start} onChange={setStart} label="Starts" className="mt-1 w-full" />
           </Field>
           <Field label="Ends">
-            <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} required aria-invalid={datesBad} className={`${field} ${datesBad ? "border-red-400" : ""}`} />
+            <DatePick value={end} onChange={setEnd} label="Ends" className="mt-1 w-full" align="right" />
           </Field>
         </div>
         {datesBad && <p className="-mt-2 text-xs text-red-700">The end date is before the start.</p>}

@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { FiArchive, FiChevronDown, FiPlus, FiCornerUpLeft, FiEdit2, FiFileText, FiImage, FiPaperclip, FiTrash2, FiX } from "react-icons/fi";
+import { FiArchive, FiChevronDown, FiPlus, FiCornerUpLeft, FiEdit2, FiFileText, FiImage, FiPaperclip, FiPrinter, FiTrash2, FiX } from "react-icons/fi";
 import { ModalDialog } from "@/components/utilites/ModalDialog";
 import { ConfirmDeleteDialog } from "@/components/utilites/Confirmdeletedialog";
 import { useAddDelivery, useArchiveDelivery, useRemoveDeliveries, useRemoveDelivery, useUpdateDelivery } from "@/hooks/useMaterialPurchases";
 import { describeError } from "@/lib/api";
 import { amountOf, type Delivery, type Purchase } from "@/lib/inventory/purchases";
 import { shortDate } from "@/lib/projects/hub";
+import { DeliveriesPrint } from "./DeliveriesPrint";
 import { mono } from "./mono";
 import { money, qtyText } from "./purchaseFormat";
 import { todayLocal } from "./PurchaseDialog";
@@ -105,6 +106,7 @@ export function DeliveriesPanel({
   // Archived deliveries ticked for deleting, and those the delete dialog is asking about
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Delivery[] | null>(null);
+  const [printing, setPrinting] = useState(false);
   const archive = useArchiveDelivery(projectId);
   const remove = useRemoveDeliveries(projectId);
   const archived = p.archived ?? [];
@@ -123,11 +125,21 @@ export function DeliveriesPanel({
   return (
     <>
       <div className="min-w-0 space-y-4">
-        {canEdit && !logging && !editing && (
-          <button type="button" onClick={() => setLogging(true)} className={`${mono.primary} w-full sm:w-auto`}>
-            <FiPlus aria-hidden /> Add delivery
-          </button>
+        {!logging && !editing && (canEdit || p.deliveries.length > 0) && (
+          <div className="flex gap-2">
+            {canEdit && (
+              <button type="button" onClick={() => setLogging(true)} className={`${mono.primary} flex-1 sm:flex-none`}>
+                <FiPlus aria-hidden /> Add delivery
+              </button>
+            )}
+            {p.deliveries.length > 0 && (
+              <button type="button" onClick={() => setPrinting(true)} className={mono.secondary} aria-label={`Print the deliveries of ${p.name}`}>
+                <FiPrinter aria-hidden /> Print
+              </button>
+            )}
+          </div>
         )}
+        {printing && <DeliveriesPrint projectId={projectId} purchase={p} onDone={() => setPrinting(false)} />}
 
         {/* the form first, so on a phone it is right under the name with the keypad open */}
         {editing ? (
